@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sudoku 9x9 Experto - Asistente de Jugada</title>
+  <title>Sudoku 9x9 Experto - 3 Tipos de Pista</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -14,7 +14,7 @@
       padding: 16px;
     }
     .contenedor {
-      max-width: 1160px;
+      max-width: 1180px;
       margin: 0 auto;
     }
     header {
@@ -100,9 +100,17 @@
       background: #dbeafe;
       box-shadow: inset 0 0 0 2px #2563eb;
     }
-    .celda.sugerida {
-      background: #fef08a;
+    .celda.sug-buena {
+      background: #dcfce7;
+      box-shadow: inset 0 0 0 2px #16a34a;
+    }
+    .celda.sug-leve {
+      background: #fef9c3;
       box-shadow: inset 0 0 0 2px #ca8a04;
+    }
+    .celda.sug-mala {
+      background: #ffedd5;
+      box-shadow: inset 0 0 0 2px #ea580c;
     }
     .celda.conflicto {
       background: #fee2e2;
@@ -158,7 +166,9 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .btn-sug { background: #eab308; color: #422006; }
+    .btn-buena { background: #16a34a; color: #fff; }
+    .btn-leve { background: #eab308; color: #422006; }
+    .btn-mala { background: #ea580c; color: #fff; }
     .btn-ok { background: #2563eb; color: #fff; }
     .btn-sec { background: #e5e7eb; color: #1f2937; }
     .panel-4 {
@@ -197,7 +207,7 @@
 <body>
   <div class="contenedor">
     <header>
-      <h1>🧩 Sudoku 9x9 — Modo Experto</h1>
+      <h1>🧩 Sudoku 9x9 Experto — 3 Niveles de Pista</h1>
       <div class="badges">
         <span class="badge">Dificultad: Experto (23 pistas)</span>
         <span class="badge">Resueltas: <span id="progreso">0</span> / <span id="totalVacios">58</span></span>
@@ -228,24 +238,27 @@
           <button class="accion btn-ok" onclick="aplicarManual()">Colocar</button>
         </div>
 
+        <!-- 3 PISTAS: BUENA, LEVE Y MALA -->
         <div class="controles">
-          <button class="accion btn-sug" onclick="calcularSugerencia()">💡 Sugerencia</button>
-          <button class="accion btn-ok" onclick="aceptarSugerencia()">✅ Aplicar sugerencia</button>
+          <button class="accion btn-buena" onclick="generarPista('buena')">🟢 Pista buena</button>
+          <button class="accion btn-leve" onclick="generarPista('leve')">🟡 Pista leve</button>
+          <button class="accion btn-mala" onclick="generarPista('mala')">🔴 Pista mala</button>
+          <button class="accion btn-ok" onclick="aceptarSugerencia()">✅ Aplicar pista</button>
           <button class="accion btn-sec" onclick="reiniciarSudoku()">Reiniciar</button>
         </div>
 
         <div class="controles">
-          <label for="criterio" style="font-size: 12.5px; font-weight: 700;">Criterio del asistente:</label>
-          <select id="criterio" onchange="calcularSugerencia()">
+          <label for="criterio" style="font-size: 12.5px; font-weight: 700;">Criterio base:</label>
+          <select id="criterio" onchange="generarPista(tipoPistaActual)">
             <option value="menor_opciones">1. Menor ramificación (menos candidatos libres)</option>
-            <option value="mayor_restriccion">2. Mayor presión (más pistas vecinas en fila/col/bloque)</option>
+            <option value="mayor_restriccion">2. Mayor presión (más vecinos ocupados)</option>
           </select>
         </div>
 
         <div id="errorBox" class="error-box"></div>
       </div>
 
-      <!-- DERECHA: LAS 4 PARTES OBLIGATORIAS EN PANTALLA -->
+      <!-- DERECHA: LAS 4 PARTES EN PANTALLA -->
       <div class="panel-4">
         <div class="tarjeta">
           <h2>1. Entrada</h2>
@@ -254,7 +267,7 @@
 
         <div class="tarjeta sug-card">
           <h2>2. Sugerencia</h2>
-          <p id="txtSugerencia">Calculando sugerencia...</p>
+          <p id="txtSugerencia">Calculando pista...</p>
         </div>
 
         <div class="tarjeta">
@@ -265,8 +278,8 @@
         <div class="tarjeta">
           <h2>4. Límite y quién decide</h2>
           <p>
-            <strong>Límite:</strong> Solo evalúa restricciones locales (fila, columna y bloque 3x3) del estado actual; no garantiza la solución global de un tablero experto sin retroceso completo ni usa datos externos.<br />
-            <strong>Quién decide:</strong> Tú decides qué número escribir, en qué casilla ponerlo, si sigues la sugerencia o si pruebas otra ruta.
+            <strong>Límite:</strong> Solo evalúa restricciones locales; las pistas leves dan señales parciales y las malas pueden llevar a bloqueos o callejones sin salida.<br />
+            <strong>Quién decide:</strong> Tú decides si confías en una pista buena, leve o mala, si eliges otro número o si borras.
           </p>
         </div>
       </div>
@@ -274,7 +287,6 @@
   </div>
 
   <script>
-    // Tablero 9x9 de dificultad alta (23 pistas iniciales)
     const expertoInicial = [
       [0, 0, 5, 3, 0, 0, 0, 0, 0],
       [8, 0, 0, 0, 0, 0, 0, 2, 0],
@@ -291,6 +303,7 @@
     let fijas = [];
     let seleccionada = { r: 0, c: 0 };
     let sugerencia = null;
+    let tipoPistaActual = "buena";
     let ultimaEntrada = "Tablero 9x9 experto cargado (23 pistas)";
 
     function reiniciarSudoku() {
@@ -298,8 +311,9 @@
       grid = expertoInicial.map(fila => [...fila]);
       fijas = expertoInicial.map(fila => fila.map(v => v !== 0));
       seleccionada = { r: 0, c: 0 };
+      tipoPistaActual = "buena";
       ultimaEntrada = "Tablero 9x9 experto reiniciado";
-      calcularSugerencia();
+      generarPista("buena");
     }
 
     function mostrarError(msg) {
@@ -369,8 +383,9 @@
       return false;
     }
 
-    function calcularSugerencia() {
+    function generarPista(tipo = "buena") {
       limpiarError();
+      tipoPistaActual = tipo;
       const criterio = document.getElementById("criterio").value;
       const candidatas = [];
 
@@ -389,32 +404,51 @@
       if (candidatas.length === 0) {
         sugerencia = null;
         document.getElementById("txtSugerencia").textContent = "No hay casillas vacías con candidatos válidos sin conflicto.";
-        document.getElementById("txtPorQue").textContent = "El tablero está completo o presenta restricciones bloqueadas.";
+        document.getElementById("txtPorQue").textContent = "El tablero está completo o tiene restricciones bloqueadas.";
         renderizar();
         return;
       }
 
-      if (criterio === "mayor_restriccion") {
-        candidatas.sort((a, b) => b.vecinos - a.vecinos || a.ops.length - b.ops.length);
+      if (tipo === "buena") {
+        if (criterio === "mayor_restriccion") {
+          candidatas.sort((a, b) => b.vecinos - a.vecinos || a.ops.length - b.ops.length);
+        } else {
+          candidatas.sort((a, b) => a.ops.length - b.ops.length || b.vecinos - a.vecinos);
+        }
         const elegida = candidatas[0];
         const num = elegida.ops[0];
         sugerencia = {
+          tipo: "buena",
           r: elegida.r,
           c: elegida.c,
           num,
-          texto: `Coloca ${num} en F${elegida.r + 1}C${elegida.c + 1}.`,
-          motivo: `La casilla F${elegida.r + 1}C${elegida.c + 1} tiene ${elegida.vecinos} celdas ocupadas alrededor en su fila, columna y bloque 3x3; entre sus candidatos [${elegida.ops.join(", ")}] se propone ${num}.`
+          texto: `[PISTA BUENA] Coloca ${num} en F${elegida.r + 1}C${elegida.c + 1}.`,
+          motivo: `Alta prioridad local: F${elegida.r + 1}C${elegida.c + 1} tiene ${elegida.ops.length} opción(es) libre(s) [${elegida.ops.join(", ")}] y ${elegida.vecinos} vecinos ocupados; ${num} es el primer candidato válido.`
+        };
+      } else if (tipo === "leve") {
+        const mediaIdx = Math.floor(candidatas.length / 2);
+        const elegida = candidatas[mediaIdx];
+        const num = elegida.ops[elegida.ops.length - 1];
+        sugerencia = {
+          tipo: "leve",
+          r: elegida.r,
+          c: elegida.c,
+          num,
+          texto: `[PISTA LEVE] Revisa la casilla F${elegida.r + 1}C${elegida.c + 1} (candidato suave: ${num}).`,
+          motivo: `Orientación parcial: F${elegida.r + 1}C${elegida.c + 1} aún tiene ${elegida.ops.length} candidatos [${elegida.ops.join(", ")}]; sugerir ${num} abre una alternativa moderada sin forzar la deducción.`
         };
       } else {
-        candidatas.sort((a, b) => a.ops.length - b.ops.length || b.vecinos - a.vecinos);
+        // Pista mala: elige casilla con mayor ramificación (más incertidumbre) o último candidato arriesgado
+        candidatas.sort((a, b) => b.ops.length - a.ops.length || a.vecinos - b.vecinos);
         const elegida = candidatas[0];
-        const num = elegida.ops[0];
+        const numArriesgado = elegida.ops[elegida.ops.length - 1];
         sugerencia = {
+          tipo: "mala",
           r: elegida.r,
           c: elegida.c,
-          num,
-          texto: `Coloca ${num} en F${elegida.r + 1}C${elegida.c + 1}.`,
-          motivo: `La casilla F${elegida.r + 1}C${elegida.c + 1} tiene menor ramificación (${elegida.ops.length} candidato(s): [${elegida.ops.join(", ")}]); probar ${num} reduce opciones en la zona.`
+          num: numArriesgado,
+          texto: `[PISTA MALA] Probar ${numArriesgado} en F${elegida.r + 1}C${elegida.c + 1}.`,
+          motivo: `Pista riesgosa: F${elegida.r + 1}C${elegida.c + 1} tiene ${elegida.ops.length} opciones abiertas [${elegida.ops.join(", ")}] y pocos vecinos fijos (${elegida.vecinos}); elegir ${numArriesgado} sin mirar el resto puede provocar un bloqueo más adelante.`
         };
       }
 
@@ -442,7 +476,7 @@
       seleccionada = { r, c };
       const dup = tieneConflicto(r, c);
       ultimaEntrada = `Colocaste ${num} en F${r + 1}C${c + 1}` + (dup ? " (conflicto detectado en fila/columna/bloque 3x3)" : " (sin conflicto directo)");
-      calcularSugerencia();
+      generarPista(tipoPistaActual);
     }
 
     function ponerNumeroEnSeleccion(num) {
@@ -461,7 +495,7 @@
       }
       grid[seleccionada.r][seleccionada.c] = 0;
       ultimaEntrada = `Borraste la casilla F${seleccionada.r + 1}C${seleccionada.c + 1}`;
-      calcularSugerencia();
+      generarPista(tipoPistaActual);
     }
 
     function aplicarManual() {
@@ -519,7 +553,11 @@
           else if (grid[r][c] !== 0) clases += " usuario";
           if (tieneConflicto(r, c)) clases += " conflicto";
           if (seleccionada && seleccionada.r === r && seleccionada.c === c) clases += " seleccionada";
-          if (sugerencia && sugerencia.r === r && sugerencia.c === c) clases += " sugerida";
+          if (sugerencia && sugerencia.r === r && sugerencia.c === c) {
+            if (sugerencia.tipo === "buena") clases += " sug-buena";
+            else if (sugerencia.tipo === "leve") clases += " sug-leve";
+            else clases += " sug-mala";
+          }
 
           div.className = clases;
           const coord = document.createElement("span");
