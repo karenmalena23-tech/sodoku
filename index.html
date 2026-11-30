@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sudoku 9x9 Experto - Asistente de Jugada</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: #efeae1;
+      color: #1e293b;
+      margin: 0;
+      padding: 16px;
+    }
+    .contenedor {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 21px;
+      color: #3a2618;
+    }
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .badge {
+      background: #fff8ec;
+      border: 1px solid #d4b483;
+      color: #5c3a21;
+      padding: 5px 12px;
+      border-radius: 20px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel-tablero, .tarjeta {
+      background: #fffdf9;
+      border: 1px solid #ded0bc;
+      border-radius: 14px;
+      padding: 15px;
+      box-shadow: 0 3px 10px rgba(40, 28, 16, 0.06);
+    }
+    .tablero-9x9 {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      max-width: 477px;
+      margin: 0 auto 12px auto;
+      border: 3px solid #2b1d12;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .celda {
+      aspect-ratio: 1 / 1;
+      border: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+      transition: background 0.12s;
+    }
+    .celda:hover { background: #fef7e6; }
+    .celda.b-der { border-right: 3px solid #2b1d12; }
+    .celda.b-abajo { border-bottom: 3px solid #2b1d12; }
+    .celda.fija {
+      background: #ebe0ce;
+      color: #1f2937;
+      cursor: default;
+    }
+    .celda.usuario {
+      color: #1d4ed8;
+      background: #eff6ff;
+    }
+    .celda.seleccionada {
+      background: #dbeafe;
+      box-shadow: inset 0 0 0 2px #2563eb;
+    }
+    .celda.sugerida {
+      background: #fef08a;
+      box-shadow: inset 0 0 0 2px #ca8a04;
+    }
+    .celda.conflicto {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .coord {
+      position: absolute;
+      top: 1px;
+      left: 3px;
+      font-size: 7.5px;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+    .teclado-num {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin: 8px 0;
+      flex-wrap: wrap;
+    }
+    .num-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 7px;
+      border: 1px solid #c4a47c;
+      background: #fff6e5;
+      color: #4a2e16;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .num-btn:hover { background: #fde68a; }
+    .controles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+      margin-top: 8px;
+      align-items: center;
+    }
+    input, select, button {
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    input, select {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #111827;
+    }
+    button.accion {
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sug { background: #eab308; color: #422006; }
+    .btn-ok { background: #2563eb; color: #fff; }
+    .btn-sec { background: #e5e7eb; color: #1f2937; }
+    .panel-4 {
+      display: grid;
+      gap: 10px;
+    }
+    .tarjeta h2 {
+      margin: 0 0 5px 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #5c3a21;
+    }
+    .tarjeta p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .tarjeta.sug-card {
+      background: #fefce8;
+      border-left: 5px solid #eab308;
+    }
+    .error-box {
+      background: #fee2e2;
+      border: 1.5px solid #dc2626;
+      color: #991b1b;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 10px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="contenedor">
+    <header>
+      <h1>🧩 Sudoku 9x9 — Modo Experto</h1>
+      <div class="badges">
+        <span class="badge">Dificultad: Experto (23 pistas)</span>
+        <span class="badge">Resueltas: <span id="progreso">0</span> / <span id="totalVacios">58</span></span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- IZQUIERDA: TABLERO 9x9 Y CONTROLES -->
+      <div class="panel-tablero">
+        <div id="tablero" class="tablero-9x9"></div>
+
+        <div class="teclado-num">
+          <button class="num-btn" onclick="ponerNumeroEnSeleccion(1)">1</button>
+          <button class="num-btn" onclick="ponerNumeroEnSeleccion(2)">2</button>
+          <button class="num-btn" onclick="ponerNumeroEnSeleccion(3)">3</button>
+          <button class="num-btn" onclick="ponerNumeroEnSeleccion(4)">4</button>
+          <button class="num-btn" onclick="ponerNumeroEnSeleccion(5)">5</button>
+          <button class="num-btn" onclick="ponerNumeroEnSeleccion(6)">6</button>
+          <button class="num-btn" onclick="ponerNumeroEnSeleccion(7)">7</button>
+          <button class="num-btn" onclick="ponerNumeroEnSeleccion(8)">8</button>
+          <button class="num-btn" onclick="ponerNumeroEnSeleccion(9)">9</button>
+          <button class="num-btn" style="width:auto; padding:0 9px; font-size:12px;" onclick="borrarSeleccion()">Borrar</button>
+        </div>
+
+        <div class="controles">
+          <input id="inputCelda" type="text" placeholder="Celda (ej: F1C3)" style="width: 115px;" />
+          <input id="inputValor" type="text" placeholder="Num (1-9)" style="width: 95px;" />
+          <button class="accion btn-ok" onclick="aplicarManual()">Colocar</button>
+        </div>
+
+        <div class="controles">
+          <button class="accion btn-sug" onclick="calcularSugerencia()">💡 Sugerencia</button>
+          <button class="accion btn-ok" onclick="aceptarSugerencia()">✅ Aplicar sugerencia</button>
+          <button class="accion btn-sec" onclick="reiniciarSudoku()">Reiniciar</button>
+        </div>
+
+        <div class="controles">
+          <label for="criterio" style="font-size: 12.5px; font-weight: 700;">Criterio del asistente:</label>
+          <select id="criterio" onchange="calcularSugerencia()">
+            <option value="menor_opciones">1. Menor ramificación (menos candidatos libres)</option>
+            <option value="mayor_restriccion">2. Mayor presión (más pistas vecinas en fila/col/bloque)</option>
+          </select>
+        </div>
+
+        <div id="errorBox" class="error-box"></div>
+      </div>
+
+      <!-- DERECHA: LAS 4 PARTES OBLIGATORIAS EN PANTALLA -->
+      <div class="panel-4">
+        <div class="tarjeta">
+          <h2>1. Entrada</h2>
+          <p id="txtEntrada">Tablero 9x9 experto cargado con 23 pistas iniciales.</p>
+        </div>
+
+        <div class="tarjeta sug-card">
+          <h2>2. Sugerencia</h2>
+          <p id="txtSugerencia">Calculando sugerencia...</p>
+        </div>
+
+        <div class="tarjeta">
+          <h2>3. Por qué</h2>
+          <p id="txtPorQue">Evalúa candidatos posibles en fila, columna y bloque 3x3.</p>
+        </div>
+
+        <div class="tarjeta">
+          <h2>4. Límite y quién decide</h2>
+          <p>
+            <strong>Límite:</strong> Solo evalúa restricciones locales (fila, columna y bloque 3x3) del estado actual; no garantiza la solución global de un tablero experto sin retroceso completo ni usa datos externos.<br />
+            <strong>Quién decide:</strong> Tú decides qué número escribir, en qué casilla ponerlo, si sigues la sugerencia o si pruebas otra ruta.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tablero 9x9 de dificultad alta (23 pistas iniciales)
+    const expertoInicial = [
+      [0, 0, 5, 3, 0, 0, 0, 0, 0],
+      [8, 0, 0, 0, 0, 0, 0, 2, 0],
+      [0, 7, 0, 0, 1, 0, 5, 0, 0],
+      [4, 0, 0, 0, 0, 5, 3, 0, 0],
+      [0, 1, 0, 0, 7, 0, 0, 0, 6],
+      [0, 0, 3, 2, 0, 0, 0, 8, 0],
+      [0, 6, 0, 5, 0, 0, 0, 0, 9],
+      [0, 0, 4, 0, 0, 0, 0, 3, 0],
+      [0, 0, 0, 0, 0, 9, 7, 0, 0]
+    ];
+
+    let grid = [];
+    let fijas = [];
+    let seleccionada = { r: 0, c: 0 };
+    let sugerencia = null;
+    let ultimaEntrada = "Tablero 9x9 experto cargado (23 pistas)";
+
+    function reiniciarSudoku() {
+      limpiarError();
+      grid = expertoInicial.map(fila => [...fila]);
+      fijas = expertoInicial.map(fila => fila.map(v => v !== 0));
+      seleccionada = { r: 0, c: 0 };
+      ultimaEntrada = "Tablero 9x9 experto reiniciado";
+      calcularSugerencia();
+    }
+
+    function mostrarError(msg) {
+      const box = document.getElementById("errorBox");
+      box.style.display = "block";
+      box.textContent = msg;
+      document.getElementById("txtSugerencia").textContent = "Sin sugerencia por entrada inválida.";
+    }
+
+    function limpiarError() {
+      const box = document.getElementById("errorBox");
+      box.style.display = "none";
+      box.textContent = "";
+    }
+
+    function contarVecinosOcupados(r, c) {
+      let ocupados = 0;
+      for (let i = 0; i < 9; i++) {
+        if (i !== c && grid[r][i] !== 0) ocupados++;
+        if (i !== r && grid[i][c] !== 0) ocupados++;
+      }
+      const br = Math.floor(r / 3) * 3;
+      const bc = Math.floor(c / 3) * 3;
+      for (let i = br; i < br + 3; i++) {
+        for (let j = bc; j < bc + 3; j++) {
+          if ((i !== r || j !== c) && grid[i][j] !== 0) ocupados++;
+        }
+      }
+      return ocupados;
+    }
+
+    function opcionesValidasPara(r, c) {
+      if (grid[r][c] !== 0) return [];
+      const usados = new Set();
+      for (let i = 0; i < 9; i++) {
+        if (grid[r][i] !== 0) usados.add(grid[r][i]);
+        if (grid[i][c] !== 0) usados.add(grid[i][c]);
+      }
+      const br = Math.floor(r / 3) * 3;
+      const bc = Math.floor(c / 3) * 3;
+      for (let i = br; i < br + 3; i++) {
+        for (let j = bc; j < bc + 3; j++) {
+          if (grid[i][j] !== 0) usados.add(grid[i][j]);
+        }
+      }
+      const libres = [];
+      for (let n = 1; n <= 9; n++) {
+        if (!usados.has(n)) libres.push(n);
+      }
+      return libres;
+    }
+
+    function tieneConflicto(r, c) {
+      const val = grid[r][c];
+      if (val === 0) return false;
+      for (let i = 0; i < 9; i++) {
+        if (i !== c && grid[r][i] === val) return true;
+        if (i !== r && grid[i][c] === val) return true;
+      }
+      const br = Math.floor(r / 3) * 3;
+      const bc = Math.floor(c / 3) * 3;
+      for (let i = br; i < br + 3; i++) {
+        for (let j = bc; j < bc + 3; j++) {
+          if ((i !== r || j !== c) && grid[i][j] === val) return true;
+        }
+      }
+      return false;
+    }
+
+    function calcularSugerencia() {
+      limpiarError();
+      const criterio = document.getElementById("criterio").value;
+      const candidatas = [];
+
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (grid[r][c] === 0) {
+            const ops = opcionesValidasPara(r, c);
+            if (ops.length > 0) {
+              const vecinos = contarVecinosOcupados(r, c);
+              candidatas.push({ r, c, ops, vecinos });
+            }
+          }
+        }
+      }
+
+      if (candidatas.length === 0) {
+        sugerencia = null;
+        document.getElementById("txtSugerencia").textContent = "No hay casillas vacías con candidatos válidos sin conflicto.";
+        document.getElementById("txtPorQue").textContent = "El tablero está completo o presenta restricciones bloqueadas.";
+        renderizar();
+        return;
+      }
+
+      if (criterio === "mayor_restriccion") {
+        candidatas.sort((a, b) => b.vecinos - a.vecinos || a.ops.length - b.ops.length);
+        const elegida = candidatas[0];
+        const num = elegida.ops[0];
+        sugerencia = {
+          r: elegida.r,
+          c: elegida.c,
+          num,
+          texto: `Coloca ${num} en F${elegida.r + 1}C${elegida.c + 1}.`,
+          motivo: `La casilla F${elegida.r + 1}C${elegida.c + 1} tiene ${elegida.vecinos} celdas ocupadas alrededor en su fila, columna y bloque 3x3; entre sus candidatos [${elegida.ops.join(", ")}] se propone ${num}.`
+        };
+      } else {
+        candidatas.sort((a, b) => a.ops.length - b.ops.length || b.vecinos - a.vecinos);
+        const elegida = candidatas[0];
+        const num = elegida.ops[0];
+        sugerencia = {
+          r: elegida.r,
+          c: elegida.c,
+          num,
+          texto: `Coloca ${num} en F${elegida.r + 1}C${elegida.c + 1}.`,
+          motivo: `La casilla F${elegida.r + 1}C${elegida.c + 1} tiene menor ramificación (${elegida.ops.length} candidato(s): [${elegida.ops.join(", ")}]); probar ${num} reduce opciones en la zona.`
+        };
+      }
+
+      document.getElementById("txtSugerencia").textContent = sugerencia.texto;
+      document.getElementById("txtPorQue").textContent = sugerencia.motivo;
+      renderizar();
+    }
+
+    function colocarValor(r, c, num) {
+      limpiarError();
+      if (r < 0 || r > 8 || c < 0 || c > 8) {
+        mostrarError("Entrada inválida: filas y columnas deben ir de 1 a 9. No hay sugerencia.");
+        return;
+      }
+      if (fijas[r][c]) {
+        mostrarError(`Entrada inválida: F${r + 1}C${c + 1} es una pista fija y no se puede alterar.`);
+        return;
+      }
+      if (!Number.isInteger(num) || num < 1 || num > 9) {
+        mostrarError("Entrada inválida: escribe un número entero del 1 al 9. No hay sugerencia.");
+        return;
+      }
+
+      grid[r][c] = num;
+      seleccionada = { r, c };
+      const dup = tieneConflicto(r, c);
+      ultimaEntrada = `Colocaste ${num} en F${r + 1}C${c + 1}` + (dup ? " (conflicto detectado en fila/columna/bloque 3x3)" : " (sin conflicto directo)");
+      calcularSugerencia();
+    }
+
+    function ponerNumeroEnSeleccion(num) {
+      if (!seleccionada) {
+        mostrarError("Entrada inválida: selecciona primero una casilla. No hay sugerencia.");
+        return;
+      }
+      colocarValor(seleccionada.r, seleccionada.c, num);
+    }
+
+    function borrarSeleccion() {
+      limpiarError();
+      if (!seleccionada || fijas[seleccionada.r][seleccionada.c]) {
+        mostrarError("Entrada inválida: no puedes borrar una pista fija.");
+        return;
+      }
+      grid[seleccionada.r][seleccionada.c] = 0;
+      ultimaEntrada = `Borraste la casilla F${seleccionada.r + 1}C${seleccionada.c + 1}`;
+      calcularSugerencia();
+    }
+
+    function aplicarManual() {
+      const celdaTxt = document.getElementById("inputCelda").value.trim().toUpperCase();
+      const valTxt = document.getElementById("inputValor").value.trim();
+
+      const match = /^F([1-9])C([1-9])$/.exec(celdaTxt);
+      if (!match) {
+        mostrarError("Entrada inválida: escribe la celda como F1C3 (filas y columnas de 1 a 9). No hay sugerencia.");
+        return;
+      }
+      if (!/^[1-9]$/.test(valTxt)) {
+        mostrarError("Entrada inválida: escribe un número del 1 al 9. No hay sugerencia.");
+        return;
+      }
+
+      const r = parseInt(match[1], 10) - 1;
+      const c = parseInt(match[2], 10) - 1;
+      const num = parseInt(valTxt, 10);
+      colocarValor(r, c, num);
+      document.getElementById("inputCelda").value = "";
+      document.getElementById("inputValor").value = "";
+    }
+
+    function aceptarSugerencia() {
+      if (!sugerencia) return;
+      colocarValor(sugerencia.r, sugerencia.c, sugerencia.num);
+    }
+
+    function renderizar() {
+      let totalEditables = 0;
+      let completadas = 0;
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (!fijas[r][c]) {
+            totalEditables++;
+            if (grid[r][c] !== 0) completadas++;
+          }
+        }
+      }
+      document.getElementById("progreso").textContent = completadas;
+      document.getElementById("totalVacios").textContent = totalEditables;
+      document.getElementById("txtEntrada").textContent =
+        `${ultimaEntrada}. Casilla activa: F${seleccionada.r + 1}C${seleccionada.c + 1}.`;
+
+      const tab = document.getElementById("tablero");
+      tab.innerHTML = "";
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const div = document.createElement("div");
+          let clases = "celda";
+          if (c === 2 || c === 5) clases += " b-der";
+          if (r === 2 || r === 5) clases += " b-abajo";
+          if (fijas[r][c]) clases += " fija";
+          else if (grid[r][c] !== 0) clases += " usuario";
+          if (tieneConflicto(r, c)) clases += " conflicto";
+          if (seleccionada && seleccionada.r === r && seleccionada.c === c) clases += " seleccionada";
+          if (sugerencia && sugerencia.r === r && sugerencia.c === c) clases += " sugerida";
+
+          div.className = clases;
+          const coord = document.createElement("span");
+          coord.className = "coord";
+          coord.textContent = `F${r + 1}C${c + 1}`;
+          div.appendChild(coord);
+
+          const valSpan = document.createElement("span");
+          valSpan.textContent = grid[r][c] !== 0 ? grid[r][c] : "";
+          div.appendChild(valSpan);
+
+          div.onclick = () => {
+            limpiarError();
+            seleccionada = { r, c };
+            renderizar();
+          };
+          tab.appendChild(div);
+        }
+      }
+    }
+
+    reiniciarSudoku();
+  </script>
+</body>
+</html>
