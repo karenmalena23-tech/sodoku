@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sudoku 9x9 Experto - 3 Tipos de Pista</title>
+  <title>Sudoku 9x9 Experto - 3 Niveles de Pista y Filtro de Spam</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -53,7 +53,7 @@
     @media (max-width: 920px) {
       .layout { grid-template-columns: 1fr; }
     }
-    .panel-tablero, .tarjeta {
+    .panel-tablero, .tarjeta, .panel-spam {
       background: #fffdf9;
       border: 1px solid #ded0bc;
       border-radius: 14px;
@@ -175,14 +175,14 @@
       display: grid;
       gap: 10px;
     }
-    .tarjeta h2 {
-      margin: 0 0 5px 0;
+    .tarjeta h2, .panel-spam h2 {
+      margin: 0 0 6px 0;
       font-size: 13px;
       text-transform: uppercase;
       letter-spacing: 0.4px;
       color: #5c3a21;
     }
-    .tarjeta p {
+    .tarjeta p, .panel-spam p {
       margin: 0;
       font-size: 13.5px;
       line-height: 1.45;
@@ -201,6 +201,46 @@
       font-weight: 700;
       margin-top: 10px;
       display: none;
+    }
+    .panel-spam {
+      margin-top: 18px;
+      border-top: 4px solid #5c3a21;
+    }
+    .spam-fila {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 8px 0 10px 0;
+    }
+    .spam-fila input {
+      flex: 1;
+      min-width: 240px;
+    }
+    .spam-resultado {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .spam-tag-spam {
+      display: inline-block;
+      background: #fee2e2;
+      color: #991b1b;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+    .spam-tag-ok {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 4px;
     }
   </style>
 </head>
@@ -284,6 +324,18 @@
         </div>
       </div>
     </div>
+
+    <!-- BLOQUE COMPLEMENTARIO: EVALUADOR SIMPLE DE SPAM -->
+    <section class="panel-spam">
+      <h2>📩 Evaluador de Spam (prueba rápida de reglas)</h2>
+      <p>Escribe o prueba una frase para ver cómo reacciona un detector básico por palabras y signos de urgencia/oferta:</p>
+      <div class="spam-fila">
+        <input id="inputSpam" type="text" value="¡Oferta urgente! Últimos boletos" placeholder="Escribe un mensaje..." />
+        <button class="accion btn-ok" onclick="evaluarSpam()">Evaluar mensaje</button>
+        <button class="accion btn-sec" onclick="probarMensajeNormal()">Probar mensaje normal</button>
+      </div>
+      <div id="resultadoSpam" class="spam-resultado"></div>
+    </section>
   </div>
 
   <script>
@@ -438,7 +490,6 @@
           motivo: `Orientación parcial: F${elegida.r + 1}C${elegida.c + 1} aún tiene ${elegida.ops.length} candidatos [${elegida.ops.join(", ")}]; sugerir ${num} abre una alternativa moderada sin forzar la deducción.`
         };
       } else {
-        // Pista mala: elige casilla con mayor ramificación (más incertidumbre) o último candidato arriesgado
         candidatas.sort((a, b) => b.ops.length - a.ops.length || a.vecinos - b.vecinos);
         const elegida = candidatas[0];
         const numArriesgado = elegida.ops[elegida.ops.length - 1];
@@ -579,7 +630,40 @@
       }
     }
 
-    reiniciarSudoku();
-  </script>
-</body>
-</html>
+    function evaluarSpam() {
+      const texto = document.getElementById("inputSpam").value.trim();
+      const box = document.getElementById("resultadoSpam");
+      if (!texto) {
+        box.innerHTML = `<span class="spam-tag-ok">SIN TEXTO</span> Escribe un mensaje para evaluarlo.`;
+        return;
+      }
+      const lower = texto.toLowerCase();
+      const senales = [];
+      let puntaje = 0;
+
+      const palabrasRiesgo = ["oferta", "urgente", "últimos", "ultimos", "boletos", "gratis", "premio", "clic", "gana"];
+      for (const p of palabrasRiesgo) {
+        if (lower.includes(p)) {
+          senales.push(`palabra "${p}"`);
+          puntaje += 1;
+        }
+      }
+      const excl = (texto.match(/!/g) || []).length;
+      if (excl > 0) {
+        senales.push(`${excl} signo(s) de exclamación`);
+        puntaje += excl;
+      }
+
+      const esSpam = puntaje >= 2;
+      box.innerHTML = esSpam
+        ? `<span class="spam-tag-spam">PREDICCIÓN: POSIBLE SPAM (puntaje: ${puntaje})</span><br>
+           <strong>Por qué:</strong> Detectó ${senales.join(", ")}.<br>
+           <strong>Límite:</strong> Solo mira palabras/signos sueltos; no entiende el contexto real ni valida si el remitente es legítimo.`
+        : `<span class="spam-tag-ok">PREDICCIÓN: NO PARECE SPAM (puntaje: ${puntaje})</span><br>
+           <strong>Por qué:</strong> ${senales.length ? "Pocas señales (" + senales.join(", ") + ")." : "No encontró palabras de urgencia/oferta ni exclamaciones."}<br>
+           <strong>Límite:</strong> Un mensaje engañoso sin esas palabras aún podría pasar desapercibido.`;
+    }
+
+    function probarMensajeNormal() {
+      document.getElementById("inputSpam").value = "Recordatorio: revisamos el avance del laboratorio mañana";
+      evaluarSpam
