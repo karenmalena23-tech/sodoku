@@ -255,7 +255,6 @@
     </header>
 
     <div class="layout">
-      <!-- IZQUIERDA: TABLERO 9x9 Y CONTROLES -->
       <div class="panel-tablero">
         <div id="tablero" class="tablero-9x9"></div>
 
@@ -278,7 +277,6 @@
           <button class="accion btn-ok" onclick="aplicarManual()">Colocar</button>
         </div>
 
-        <!-- 3 PISTAS: BUENA, LEVE Y MALA -->
         <div class="controles">
           <button class="accion btn-buena" onclick="generarPista('buena')">🟢 Pista buena</button>
           <button class="accion btn-leve" onclick="generarPista('leve')">🟡 Pista leve</button>
@@ -298,7 +296,6 @@
         <div id="errorBox" class="error-box"></div>
       </div>
 
-      <!-- DERECHA: LAS 4 PARTES EN PANTALLA -->
       <div class="panel-4">
         <div class="tarjeta">
           <h2>1. Entrada</h2>
@@ -325,7 +322,6 @@
       </div>
     </div>
 
-    <!-- BLOQUE COMPLEMENTARIO: EVALUADOR SIMPLE DE SPAM -->
     <section class="panel-spam">
       <h2>📩 Evaluador de Spam (prueba rápida de reglas)</h2>
       <p>Escribe o prueba una frase para ver cómo reacciona un detector básico por palabras y signos de urgencia/oferta:</p>
@@ -666,4 +662,11 @@
 
     function probarMensajeNormal() {
       document.getElementById("inputSpam").value = "Recordatorio: revisamos el avance del laboratorio mañana";
-      evaluarSpam
+      evaluarSpam();
+    }
+
+    reiniciarSudoku();
+    evaluarSpam();
+  </script>
+</body>
+</html>
