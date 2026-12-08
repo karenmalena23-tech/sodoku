@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sudoku 9x9 Experto - 3 Pistas, Validación y Spam</title>
+<title>Sudoku 9x9 Experto - 3 Pistas, Reglas y Spam</title>
 <style>
 *{box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#efeae1;color:#1e293b;margin:0;padding:14px}
 .wrap{max-width:1180px;margin:0 auto}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
@@ -12,11 +12,11 @@ header h1{margin:0;font-size:20px;color:#3a2618}.badge{background:#fff8ec;border
 .board{display:grid;grid-template-columns:repeat(9,1fr);max-width:468px;margin:0 auto 10px;border:3px solid #2b1d12;border-radius:6px;overflow:hidden;background:#fff}
 .cell{aspect-ratio:1/1;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;cursor:pointer;position:relative;user-select:none}
 .cell.br{border-right:3px solid #2b1d12}.cell.bb{border-bottom:3px solid #2b1d12}.cell.fix{background:#ebe0ce;color:#1f2937;cursor:default}
-.cell.usr{color:#1d4ed8;background:#eff6ff}.cell.sel{background:#dbeafe;box-shadow:inset 0 0 0 2px #2563eb}
-.cell.s-buena{background:#dcfce7 !important;box-shadow:inset 0 0 0 2px #16a34a}
-.cell.s-leve{background:#fef9c3 !important;box-shadow:inset 0 0 0 2px #ca8a04}
-.cell.s-mala{background:#ffedd5 !important;box-shadow:inset 0 0 0 2px #ea580c}
-.cell.err{background:#fee2e2 !important;color:#b91c1c}.crd{position:absolute;top:1px;left:2px;font-size:7px;color:#64748b}
+.cell.usr{color:#1d4ed8;background:#eff6ff}.cell.sel{background:#dbeafe !important;box-shadow:inset 0 0 0 2px #2563eb}
+.cell.s-buena{background:#86efac !important;box-shadow:inset 0 0 0 2.5px #15803d}
+.cell.s-leve{background:#fde047 !important;box-shadow:inset 0 0 0 2.5px #a16207}
+.cell.s-mala{background:#fdba74 !important;box-shadow:inset 0 0 0 2.5px #c2410c}
+.cell.err{background:#fecaca !important;color:#b91c1c}.crd{position:absolute;top:1px;left:2px;font-size:7px;color:#64748b}
 .cand-n{position:absolute;bottom:1px;right:3px;font-size:8px;font-weight:700;color:#475569}
 .row-c{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:7px;align-items:center}
 .nbtn{width:34px;height:34px;border-radius:6px;border:1px solid #c4a47c;background:#fff6e5;color:#4a2e16;font-weight:800;cursor:pointer}
@@ -25,6 +25,7 @@ button.act{border:none;font-weight:700;cursor:pointer}.b-g{background:#16a34a;co
 .p4{display:grid;gap:9px}.card h2,.spam-box h2{margin:0 0 4px;font-size:12.5px;text-transform:uppercase;color:#5c3a21}.card p,.spam-box p{margin:0;font-size:13px;line-height:1.4}
 .sug-c{background:#fefce8;border-left:5px solid #eab308}.err-msg{background:#fee2e2;border:1.5px solid #dc2626;color:#991b1b;padding:8px 10px;border-radius:8px;font-size:12.5px;font-weight:700;margin-top:8px;display:none}
 .spam-box{margin-top:14px;border-top:4px solid #5c3a21}.spam-res{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:9px;font-size:12.5px;margin-top:8px}
+.lista-casos{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -66,7 +67,7 @@ button.act{border:none;font-weight:700;cursor:pointer}.b-g{background:#16a34a;co
     <div class="card"><h2>1. Entrada</h2><p id="tEnt"></p></div>
     <div class="card sug-c"><h2>2. Sugerencia</h2><p id="tSug"></p></div>
     <div class="card"><h2>3. Por qué</h2><p id="tPor"></p></div>
-    <div class="card"><h2>4. Límite y quién decide</h2><p><strong>Límite:</strong> Rechaza entradas inválidas o que chocan con fila/columna/bloque 3x3 sin sugerir; pistas leves son parciales y malas pueden llevar a bloqueos.<br><strong>Quién decide:</strong> Tú decides qué número intentar o qué tipo de pista seguir.</p></div>
+    <div class="card"><h2>4. Límite y quién decide</h2><p><strong>Límite:</strong> Rechaza entradas inválidas o que chocan con fila, columna o bloque 3x3 sin sugerir; pistas leves son parciales y malas pueden llevar a bloqueos.<br><strong>Quién decide:</strong> Tú decides qué número intentar o qué tipo de pista seguir.</p></div>
   </div>
 </div>
 <section class="spam-box">
@@ -117,10 +118,10 @@ function chocaConRegla(r,c,val){
   return false;
 }
 function colorPorCandidatos(k){
-  if(k<=1)return "#bbf7d0";
-  if(k<=3)return "#fef08a";
-  if(k<=5)return "#fed7aa";
-  return "#f1f5f9";
+  if(k<=1)return "#dcfce7";
+  if(k<=3)return "#fef9c3";
+  if(k<=5)return "#ffedd5";
+  return "#f8fafc";
 }
 function pista(tipo="buena"){
   hideErr();tipoActual=tipo;const cr=document.getElementById("crit").value,cand=[];
@@ -192,23 +193,32 @@ function evalSpam(){
 }
 function probar10Casos(){
   const casos=[
-    {t:"¡Oferta urgente! Últimos boletos",spam:true},{t:"Gana un premio gratis hoy",spam:true},
-    {t:"Urgente: haz clic y reclama dinero",spam:true},{t:"Oferta especial de boletos VIP",spam:true},
-    {t:"Premio gratis sin costo",spam:true},{t:"Reunión de equipo a las 10:00",spam:false},
-    {t:"Adjunto las notas de cálculo",spam:false},{t:"¿Vamos a almorzar hoy?",spam:false},
-    {t:"Recordatorio: entrega en D2L",spam:false},{t:"Hola, ¿cómo estás?",spam:false}
+    {t:"¡Oferta urgente! Últimos boletos",spam:true},
+    {t:"Gana un premio gratis hoy",spam:true},
+    {t:"Urgente: haz clic y reclama dinero",spam:true},
+    {t:"Oferta especial de boletos VIP",spam:true},
+    {t:"Premio gratis sin costo",spam:true},
+    {t:"Reunión de equipo a las 10:00",spam:false},
+    {t:"Adjunto las notas de cálculo",spam:false},
+    {t:"¿Vamos a almorzar hoy?",spam:false},
+    {t:"Recordatorio: entrega en D2L",spam:false},
+    {t:"Hola, ¿cómo estás?",spam:false}
   ];
   let errRegla=0,errBase=0;
-  casos.forEach(x=>{
+  const filas=casos.map((x,idx)=>{
     const low=x.t.toLowerCase();
     const pts=REFERENCIA.filter(p=>low.includes(p)).length;
     const predRegla=pts>=2;
     const predBase=false;
-    if(predRegla!==x.spam)errRegla++;
-    if(predBase!==x.spam)errBase++;
-  });
+    const okRegla=predRegla===x.spam;
+    const okBase=predBase===x.spam;
+    if(!okRegla)errRegla++;
+    if(!okBase)errBase++;
+    return `<li>Caso ${idx+1} ("${x.t}") — Real: <strong>${x.spam?"SPAM":"NORMAL"}</strong> | Regla: <strong>${predRegla?"SPAM":"NORMAL"}</strong> (${pts} señal(es), ${okRegla?"acierto":"error"}) | Línea base: <strong>NORMAL</strong> (${okBase?"acierto":"error"})</li>`;
+  }).join("");
   document.getElementById("resSpam").innerHTML=
-    `<strong>10 casos evaluados:</strong> Errores con lista de referencia: <strong>${errRegla}/10</strong> | Errores línea base fija ("siempre normal"): <strong>${errBase}/10</strong>.`;
+    `<strong>10 casos evaluados:</strong> Errores con lista de referencia: <strong>${errRegla}/10</strong> | Errores línea base fija ("siempre normal"): <strong>${errBase}/10</strong>.
+     <ul class="lista-casos">${filas}</ul>`;
 }
 initTeclado();resetGame();evalSpam();
 </script>
