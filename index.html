@@ -2,19 +2,22 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sudoku 9x9 Experto - 3 Pistas y Spam</title>
+<title>Sudoku 9x9 Experto - 3 Pistas, Validación y Spam</title>
 <style>
 *{box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#efeae1;color:#1e293b;margin:0;padding:14px}
-.wrap{max-width:1160px;margin:0 auto}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.wrap{max-width:1180px;margin:0 auto}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 header h1{margin:0;font-size:20px;color:#3a2618}.badge{background:#fff8ec;border:1px solid #d4b483;color:#5c3a21;padding:4px 11px;border-radius:18px;font-size:12px;font-weight:700}
 .grid-main{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}@media(max-width:900px){.grid-main{grid-template-columns:1fr}}
 .box,.card,.spam-box{background:#fffdf9;border:1px solid #ded0bc;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(40,28,16,.06)}
-.board{display:grid;grid-template-columns:repeat(9,1fr);max-width:460px;margin:0 auto 10px;border:3px solid #2b1d12;border-radius:6px;overflow:hidden;background:#fff}
+.board{display:grid;grid-template-columns:repeat(9,1fr);max-width:468px;margin:0 auto 10px;border:3px solid #2b1d12;border-radius:6px;overflow:hidden;background:#fff}
 .cell{aspect-ratio:1/1;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;cursor:pointer;position:relative;user-select:none}
 .cell.br{border-right:3px solid #2b1d12}.cell.bb{border-bottom:3px solid #2b1d12}.cell.fix{background:#ebe0ce;color:#1f2937;cursor:default}
 .cell.usr{color:#1d4ed8;background:#eff6ff}.cell.sel{background:#dbeafe;box-shadow:inset 0 0 0 2px #2563eb}
-.cell.s-buena{background:#dcfce7;box-shadow:inset 0 0 0 2px #16a34a}.cell.s-leve{background:#fef9c3;box-shadow:inset 0 0 0 2px #ca8a04}.cell.s-mala{background:#ffedd5;box-shadow:inset 0 0 0 2px #ea580c}
-.cell.err{background:#fee2e2;color:#b91c1c}.crd{position:absolute;top:1px;left:2px;font-size:7px;color:#94a3b8}
+.cell.s-buena{background:#dcfce7 !important;box-shadow:inset 0 0 0 2px #16a34a}
+.cell.s-leve{background:#fef9c3 !important;box-shadow:inset 0 0 0 2px #ca8a04}
+.cell.s-mala{background:#ffedd5 !important;box-shadow:inset 0 0 0 2px #ea580c}
+.cell.err{background:#fee2e2 !important;color:#b91c1c}.crd{position:absolute;top:1px;left:2px;font-size:7px;color:#64748b}
+.cand-n{position:absolute;bottom:1px;right:3px;font-size:8px;font-weight:700;color:#475569}
 .row-c{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:7px;align-items:center}
 .nbtn{width:34px;height:34px;border-radius:6px;border:1px solid #c4a47c;background:#fff6e5;color:#4a2e16;font-weight:800;cursor:pointer}
 input,select,button{padding:6px 9px;border-radius:7px;font-size:12.5px}input,select{border:1px solid #cbd5e1;background:#fff}
@@ -27,8 +30,12 @@ button.act{border:none;font-weight:700;cursor:pointer}.b-g{background:#16a34a;co
 <body>
 <div class="wrap">
 <header>
-  <h1>🧩 Sudoku 9x9 Experto — 3 Niveles de Pista</h1>
-  <div><span class="badge">Experto (23 pistas)</span> <span class="badge">Resueltas: <span id="prog">0</span>/58</span></div>
+  <h1>🧩 Sudoku 9x9 Experto — 3 Pistas, Reglas y Spam</h1>
+  <div>
+    <span class="badge">Experto (23 pistas)</span>
+    <span class="badge">Resueltas: <span id="prog">0</span>/58</span>
+    <label class="badge" style="cursor:pointer"><input type="checkbox" id="verCand" checked onchange="render()" style="vertical-align:middle"> Candidatos en celda</label>
+  </div>
 </header>
 <div class="grid-main">
   <div class="box">
@@ -59,30 +66,37 @@ button.act{border:none;font-weight:700;cursor:pointer}.b-g{background:#16a34a;co
     <div class="card"><h2>1. Entrada</h2><p id="tEnt"></p></div>
     <div class="card sug-c"><h2>2. Sugerencia</h2><p id="tSug"></p></div>
     <div class="card"><h2>3. Por qué</h2><p id="tPor"></p></div>
-    <div class="card"><h2>4. Límite y quién decide</h2><p><strong>Límite:</strong> Solo evalúa reglas locales (fila, columna, bloque 3x3); las pistas leves son parciales y las malas pueden llevar a bloqueos.<br><strong>Quién decide:</strong> Tú decides qué número colocar o si sigues una pista buena, leve o mala.</p></div>
+    <div class="card"><h2>4. Límite y quién decide</h2><p><strong>Límite:</strong> Rechaza entradas inválidas o que chocan con fila/columna/bloque 3x3 sin sugerir; pistas leves son parciales y malas pueden llevar a bloqueos.<br><strong>Quién decide:</strong> Tú decides qué número intentar o qué tipo de pista seguir.</p></div>
   </div>
 </div>
 <section class="spam-box">
-  <h2>📩 Evaluador de Spam (prueba de reglas)</h2>
+  <h2>📩 Evaluador de Spam (lista de referencia y 10 casos vs. línea base)</h2>
   <div class="row-c" style="justify-content:flex-start">
-    <input id="inSpam" value="¡Oferta urgente! Últimos boletos" style="flex:1;min-width:230px">
+    <input id="inSpam" value="¡Oferta urgente! Últimos boletos" style="flex:1;min-width:220px">
     <button class="act b-b" onclick="evalSpam()">Evaluar mensaje</button>
-    <button class="act b-s" onclick="document.getElementById('inSpam').value='Recordatorio: clase mañana a las 8';evalSpam()">Mensaje normal</button>
+    <button class="act b-s" onclick="probar10Casos()">Probar 10 casos vs. línea base</button>
   </div>
   <div id="resSpam" class="spam-res"></div>
 </section>
 </div>
 <script>
 const INIT=[[0,0,5,3,0,0,0,0,0],[8,0,0,0,0,0,0,2,0],[0,7,0,0,1,0,5,0,0],[4,0,0,0,0,5,3,0,0],[0,1,0,0,7,0,0,0,6],[0,0,3,2,0,0,0,8,0],[0,6,0,5,0,0,0,0,9],[0,0,4,0,0,0,0,3,0],[0,0,0,0,0,9,7,0,0]];
-let g=[],fix=[],sel={r:0,c:0},sug=null,tipoActual="buena",ult="Tablero inicial cargado";
+const REFERENCIA=["oferta","urgente","boletos","gratis","premio","dinero","gana","clic"];
+let g=[],fix=[],sel={r:0,c:0},sug=null,tipoActual="buena",ult="Tablero inicial cargado",bloqueadoPorInvalido=false;
 
 function initTeclado(){
   const t=document.getElementById("teclado");
   for(let n=1;n<=9;n++){const b=document.createElement("button");b.className="nbtn";b.textContent=n;b.onclick=()=>poner(sel.r,sel.c,n);t.appendChild(b);}
   const del=document.createElement("button");del.className="nbtn";del.style.width="auto";del.style.padding="0 8px";del.textContent="Borrar";del.onclick=borrar;t.appendChild(del);
 }
-function showErr(m){const e=document.getElementById("errBox");e.style.display="block";e.textContent=m;document.getElementById("tSug").textContent="Sin sugerencia por entrada inválida.";}
-function hideErr(){document.getElementById("errBox").style.display="none";}
+function showErr(m){
+  bloqueadoPorInvalido=true;sug=null;
+  const e=document.getElementById("errBox");e.style.display="block";e.textContent=m;
+  document.getElementById("tSug").textContent="Sin sugerencia (entrada rechazada).";
+  document.getElementById("tPor").textContent="La jugada fue rechazada por regla o formato inválido; no se genera sugerencia.";
+  render();
+}
+function hideErr(){bloqueadoPorInvalido=false;document.getElementById("errBox").style.display="none";}
 function ops(r,c){
   if(g[r][c]!==0)return[];const u=new Set();
   for(let i=0;i<9;i++){if(g[r][i])u.add(g[r][i]);if(g[i][c])u.add(g[i][c]);}
@@ -95,11 +109,18 @@ function vec(r,c){
   const br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
   for(let i=br;i<br+3;i++)for(let j=bc;j<bc+3;j++)if((i!==r||j!==c)&&g[i][j])v++;return v;
 }
-function dup(r,c){
-  const val=g[r][c];if(!val)return false;
+function chocaConRegla(r,c,val){
+  if(!val)return false;
   for(let i=0;i<9;i++){if(i!==c&&g[r][i]===val)return true;if(i!==r&&g[i][c]===val)return true;}
   const br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
-  for(let i=br;i<br+3;i++)for(let j=bc;j<bc+3;j++)if((i!==r||j!==c)&&g[i][j]===val)return true;return false;
+  for(let i=br;i<br+3;i++)for(let j=bc;j<bc+3;j++)if((i!==r||j!==c)&&g[i][j]===val)return true;
+  return false;
+}
+function colorPorCandidatos(k){
+  if(k<=1)return "#bbf7d0";
+  if(k<=3)return "#fef08a";
+  if(k<=5)return "#fed7aa";
+  return "#f1f5f9";
 }
 function pista(tipo="buena"){
   hideErr();tipoActual=tipo;const cr=document.getElementById("crit").value,cand=[];
@@ -108,10 +129,10 @@ function pista(tipo="buena"){
   if(tipo==="buena"){
     cand.sort((a,b)=>cr==="deg"?(b.v-a.v||a.o.length-b.o.length):(a.o.length-b.o.length||b.v-a.v));
     const e=cand[0],num=e.o[0];
-    sug={tipo,r:e.r,c:e.c,num,txt:`[PISTA BUENA] Coloca ${num} en F${e.r+1}C${e.c+1}.`,por:`Alta confianza: F${e.r+1}C${e.c+1} tiene ${e.o.length} candidato(s) [${e.o.join(",")}] y ${e.v} vecinos ocupados.`};
+    sug={tipo,r:e.r,c:e.c,num,txt:`[PISTA BUENA] Coloca ${num} en F${e.r+1}C${e.c+1}.`,por:`F${e.r+1}C${e.c+1} tiene ${e.o.length} candidato(s) [${e.o.join(",")}] y ${e.v} vecinos ocupados.`};
   }else if(tipo==="leve"){
     const e=cand[Math.floor(cand.length/2)],num=e.o[e.o.length-1];
-    sug={tipo,r:e.r,c:e.c,num,txt:`[PISTA LEVE] Revisa F${e.r+1}C${e.c+1} (candidato suave: ${num}).`,por:`Señal parcial: F${e.r+1}C${e.c+1} tiene ${e.o.length} opciones [${e.o.join(",")}]; deja margen para deducir.`};
+    sug={tipo,r:e.r,c:e.c,num,txt:`[PISTA LEVE] Revisa F${e.r+1}C${e.c+1} (candidato suave: ${num}).`,por:`Señal parcial: F${e.r+1}C${e.c+1} tiene ${e.o.length} candidatos [${e.o.join(",")}]; deja margen para deducir.`};
   }else{
     cand.sort((a,b)=>b.o.length-a.o.length||a.v-b.v);
     const e=cand[0],num=e.o[e.o.length-1];
@@ -120,13 +141,17 @@ function pista(tipo="buena"){
   document.getElementById("tSug").textContent=sug.txt;document.getElementById("tPor").textContent=sug.por;render();
 }
 function poner(r,c,n){
-  hideErr();
   if(r<0||r>8||c<0||c>8)return showErr("Entrada inválida: fila y columna deben ser 1 a 9. Sin sugerencia.");
   if(fix[r][c])return showErr(`Entrada inválida: F${r+1}C${c+1} es pista fija. Sin sugerencia.`);
   if(!Number.isInteger(n)||n<1||n>9)return showErr("Entrada inválida: número debe ser 1 a 9. Sin sugerencia.");
-  g[r][c]=n;sel={r,c};ult=`Pusiste ${n} en F${r+1}C${c+1}`+(dup(r,c)?" (conflicto en fila/col/bloque)":"");pista(tipoActual);
+  if(chocaConRegla(r,c,n)){
+    ult=`Rechazado ${n} en F${r+1}C${c+1} por chocar con fila, columna o bloque 3x3`;
+    sel={r,c};
+    return showErr(`Entrada inválida: ${n} en F${r+1}C${c+1} choca con fila, columna o bloque 3x3. No se sugiere nada.`);
+  }
+  hideErr();g[r][c]=n;sel={r,c};ult=`Colocaste ${n} en F${r+1}C${c+1} válido`;pista(tipoActual);
 }
-function borrar(){hideErr();if(fix[sel.r][sel.c])return showErr("Entrada inválida: no puedes borrar pista fija.");g[sel.r][sel.c]=0;ult=`Borraste F${sel.r+1}C${sel.c+1}`;pista(tipoActual);}
+function borrar(){if(fix[sel.r][sel.c])return showErr("Entrada inválida: no puedes borrar pista fija. Sin sugerencia.");hideErr();g[sel.r][sel.c]=0;ult=`Borraste F${sel.r+1}C${sel.c+1}`;pista(tipoActual);}
 function manual(){
   const m=/^F([1-9])C([1-9])$/.exec(document.getElementById("inCel").value.trim().toUpperCase());
   const v=document.getElementById("inVal").value.trim();
@@ -139,25 +164,51 @@ function render(){
   let ok=0;for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(!fix[r][c]&&g[r][c])ok++;
   document.getElementById("prog").textContent=ok;
   document.getElementById("tEnt").textContent=`${ult}. Activa: F${sel.r+1}C${sel.c+1}.`;
+  const mostrarC=document.getElementById("verCand").checked;
   const tb=document.getElementById("tablero");tb.innerHTML="";
   for(let r=0;r<9;r++)for(let c=0;c<9;c++){
     const d=document.createElement("div");let cl="cell";
     if(c===2||c===5)cl+=" br";if(r===2||r===5)cl+=" bb";
     if(fix[r][c])cl+=" fix";else if(g[r][c])cl+=" usr";
-    if(dup(r,c))cl+=" err";if(sel.r===r&&sel.c===c)cl+=" sel";
-    if(sug&&sug.r===r&&sug.c===c)cl+=" s-"+sug.tipo;
-    d.className=cl;d.innerHTML=`<span class="crd">F${r+1}C${c+1}</span>${g[r][c]||""}`;
-    d.onclick=()=>{hideErr();sel={r,c};render();};tb.appendChild(d);
+    if(sel.r===r&&sel.c===c)cl+=" sel";
+    if(!bloqueadoPorInvalido&&sug&&sug.r===r&&sug.c===c)cl+=" s-"+sug.tipo;
+    const libres=g[r][c]===0?ops(r,c).length:0;
+    if(mostrarC&&!fix[r][c]&&g[r][c]===0)d.style.background=colorPorCandidatos(libres);
+    d.className=cl;
+    const candTag=(mostrarC&&!fix[r][c]&&g[r][c]===0)?`<span class="cand-n">${libres}c</span>`:"";
+    d.innerHTML=`<span class="crd">F${r+1}C${c+1}</span>${g[r][c]||""}${candTag}`;
+    d.onclick=()=>{sel={r,c};if(!bloqueadoPorInvalido)render();else document.getElementById("tEnt").textContent=`${ult}. Activa: F${sel.r+1}C${sel.c+1}.`;};
+    tb.appendChild(d);
   }
 }
-function resetGame(){hideErr();g=INIT.map(f=>[...f]);fix=INIT.map(f=>f.map(v=>v!==0));sel={r:0,c:0};ult="Tablero 9x9 experto cargado";pista("buena");}
+function resetGame(){g=INIT.map(f=>[...f]);fix=INIT.map(f=>f.map(v=>v!==0));sel={r:0,c:0};ult="Tablero 9x9 experto cargado";pista("buena");}
 function evalSpam(){
-  const txt=document.getElementById("inSpam").value.trim(),low=txt.toLowerCase(),pal=["oferta","urgente","últimos","ultimos","boletos","gratis","premio"],hit=[];
-  let pts=(txt.match(/!/g)||[]).length;if(pts)hit.push(pts+" exclamación(es)");
-  pal.forEach(p=>{if(low.includes(p)){pts++;hit.push(`"${p}"`);}});
+  const txt=document.getElementById("inSpam").value.trim(),low=txt.toLowerCase(),hit=[];
+  REFERENCIA.forEach(p=>{if(low.includes(p))hit.push(p);});
+  const pts=hit.length;
   document.getElementById("resSpam").innerHTML=pts>=2
-    ?`<strong style="color:#991b1b">PREDICCIÓN: SPAM (puntaje ${pts})</strong> — <strong>Por qué:</strong> detectó ${hit.join(", ")}. <strong>Límite:</strong> no entiende contexto real.`
-    :`<strong style="color:#166534">PREDICCIÓN: NORMAL (puntaje ${pts})</strong> — <strong>Por qué:</strong> pocas señales (${hit.join(", ")||"ninguna"}). <strong>Límite:</strong> spam disfrazado puede pasar.`;
+    ?`<strong style="color:#991b1b">PREDICCIÓN: SPAM (${pts} señal(es) de referencia)</strong> — <strong>Por qué:</strong> coincidió con [${hit.join(", ")}]. <strong>Límite:</strong> no entiende contexto real.`
+    :`<strong style="color:#166534">PREDICCIÓN: NORMAL (${pts} señal(es) de referencia)</strong> — <strong>Por qué:</strong> ${pts?"coincidió con ["+hit.join(", ")+"].":"sin coincidencias en la lista de referencia."} <strong>Límite:</strong> spam disfrazado puede pasar.`;
+}
+function probar10Casos(){
+  const casos=[
+    {t:"¡Oferta urgente! Últimos boletos",spam:true},{t:"Gana un premio gratis hoy",spam:true},
+    {t:"Urgente: haz clic y reclama dinero",spam:true},{t:"Oferta especial de boletos VIP",spam:true},
+    {t:"Premio gratis sin costo",spam:true},{t:"Reunión de equipo a las 10:00",spam:false},
+    {t:"Adjunto las notas de cálculo",spam:false},{t:"¿Vamos a almorzar hoy?",spam:false},
+    {t:"Recordatorio: entrega en D2L",spam:false},{t:"Hola, ¿cómo estás?",spam:false}
+  ];
+  let errRegla=0,errBase=0;
+  casos.forEach(x=>{
+    const low=x.t.toLowerCase();
+    const pts=REFERENCIA.filter(p=>low.includes(p)).length;
+    const predRegla=pts>=2;
+    const predBase=false;
+    if(predRegla!==x.spam)errRegla++;
+    if(predBase!==x.spam)errBase++;
+  });
+  document.getElementById("resSpam").innerHTML=
+    `<strong>10 casos evaluados:</strong> Errores con lista de referencia: <strong>${errRegla}/10</strong> | Errores línea base fija ("siempre normal"): <strong>${errBase}/10</strong>.`;
 }
 initTeclado();resetGame();evalSpam();
 </script>
